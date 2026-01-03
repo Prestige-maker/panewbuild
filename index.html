@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PA New Construction Cost Calculator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e8e8e8;
+      padding: 20px;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    
+    .cost-input {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #fff;
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      width: 120px;
+      transition: all 0.2s;
+    }
+    .cost-input:focus {
+      outline: none;
+      border-color: #4ecdc4;
+      background: rgba(78, 205, 196, 0.15);
+    }
+    
+    .category-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+    .category-card:hover {
+      border-color: rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+    }
+    
+    .category-header {
+      padding: 16px 20px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    .category-header:hover { background: rgba(255,255,255,0.03); }
+    
+    .category-items {
+      padding: 0 20px 16px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .item-row:last-child { border-bottom: none; }
+    
+    .summary-card {
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.1) 0%, rgba(85, 150, 140, 0.1) 100%);
+      border: 1px solid rgba(78, 205, 196, 0.25);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .summary-card.modular {
+      background: linear-gradient(135deg, rgba(249, 168, 37, 0.1) 0%, rgba(255, 152, 0, 0.1) 100%);
+      border-color: rgba(249, 168, 37, 0.25);
+    }
+    
+    .profit-positive { color: #4ecdc4; }
+    .profit-negative { color: #ff6b6b; }
+    
+    .select-styled {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23fff' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+    .select-styled:focus { outline: none; border-color: #4ecdc4; }
+    .select-styled option { background: #1a1a2e; color: #fff; }
+    
+    .slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.1);
+      outline: none;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4ecdc4;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(78, 205, 196, 0.4);
+    }
+    .slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4ecdc4;
+      cursor: pointer;
+      border: none;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #1e3a5f, #2d5a87);
+      color: #fff;
+    }
+    
+    .stat-box {
+      background: rgba(0,0,0,0.25);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    
+    .notes-box {
+      margin-top: 20px;
+      padding: 16px;
+      background: rgba(255, 193, 7, 0.08);
+      border: 1px solid rgba(255, 193, 7, 0.2);
+      border-radius: 12px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.7);
+    }
+    .notes-box.modular {
+      background: rgba(249, 168, 37, 0.08);
+      border-color: rgba(249, 168, 37, 0.2);
+    }
+    .notes-box ul { margin: 0; padding-left: 16px; line-height: 1.6; }
+    
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 28px;
+    }
+    @media (max-width: 1100px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const PAConstructionCalculator = () => {
+      const [homeType, setHomeType] = useState('single');
+      const [squareFootage, setSquareFootage] = useState(2000);
+      const [qualityLevel, setQualityLevel] = useState('standard');
+      const [modularQuality, setModularQuality] = useState('standard');
+      const [modularOverrides, setModularOverrides] = useState({});
+      const [expandedSections, setExpandedSections] = useState({});
+      const [salePrice, setSalePrice] = useState(450000);
+      
+      // Base costs for stick-built
+      const [costs, setCosts] = useState({
+        landPurchase: 75000, landClosingCosts: 2500, titleInsurance: 1200,
+        surveyingCost: 800, soilTestingGeotechnical: 1500, percTestSeptic: 500,
+        siteClearingTreeRemoval: 3500, demolitionExisting: 0, roughGrading: 4500,
+        finishGrading: 2500, erosionControl: 1800, stormwaterManagement: 6500, retainingWalls: 0,
+        buildingPermit: 3500, electricalPermit: 350, plumbingPermit: 350, mechanicalPermit: 350,
+        sewerConnectionFee: 4500, waterConnectionFee: 3500, impactFees: 5000,
+        schoolImpactFee: 2500, recreationFee: 1000, zoningApplication: 500,
+        varianceApplication: 0, subdivisionFees: 0, architecturalPlans: 8500,
+        engineeringCivil: 6500, engineeringStructural: 3500, energyCodeCompliance: 800,
+        excavation: 5500, footingsAndFoundationWalls: 18000, slabOnGrade: 0,
+        basementConcrete: 12000, waterproofingDrainage: 4500, backfill: 2500,
+        radonMitigation: 1200, termitePretreatment: 800,
+        floorFramingMaterials: 12000, floorFramingLabor: 6000, wallFramingMaterials: 15000,
+        wallFramingLabor: 8000, roofFramingMaterials: 10000, roofFramingLabor: 6000,
+        trusses: 8500, sheathingOSB: 6500, steelBeamsColumns: 3500, hardwareConnectors: 2200,
+        housewrap: 1800, windowsStandard: 12000, exteriorDoors: 3500, garageDoors: 2800,
+        sidingVinyl: 14000, soffit: 3500, fascia: 2000, exteriorTrim: 2500,
+        shutters: 1200, exteriorPaint: 3500,
+        roofingShingles: 12000, roofingLabor: 6000, underlayment: 1800, flashings: 1200,
+        ridgeVents: 800, guttersDownspouts: 2800, skylights: 0,
+        plumbingRoughIn: 8500, plumbingFinish: 4500, waterHeater: 1800,
+        fixturesBathroomKitchen: 6500, wellDrilling: 0, septicSystem: 0,
+        sewerLateral: 4500, waterServiceLine: 2500, gasServiceLine: 2000,
+        electricalRoughIn: 7500, electricalFinish: 3500, electricalPanel: 2500,
+        lightFixtures: 4500, switchesOutlets: 1800, smokeCoDetectors: 450,
+        ceilingFans: 800, recessedLighting: 1500, outdoorLighting: 1200,
+        electricMeterService: 1500, generatorPrewire: 0, evChargerPrewire: 500,
+        hvacEquipment: 12000, hvacDuctwork: 6500, hvacLabor: 5500, thermostat: 350,
+        airFiltration: 400, humidifier: 0, zoningSystem: 0,
+        batInsulation: 4500, blownInsulation: 2500, foamInsulation: 0, vaporBarrier: 800,
+        drywallMaterials: 8500, drywallLabor: 12000, drywallFinishing: 6500,
+        texturing: 0, interiorPaintPrimer: 8500,
+        interiorDoors: 4500, doorHardware: 1200, baseTrim: 3500, crownMolding: 0,
+        windowCasings: 2500, closetShelving: 2000, staircaseRailing: 4500,
+        hardwoodFlooring: 0, lvpFlooring: 8500, carpet: 4500, tileBathroom: 4000,
+        tileKitchen: 0, floorPrep: 1500,
+        kitchenCabinets: 12000, countertopsGraniteQuartz: 6500, kitchenBacksplash: 1800,
+        kitchenSink: 650, kitchenFaucet: 350, appliancePackage: 8500,
+        rangeHoodVent: 800, pantryOrganization: 500,
+        vanities: 3500, bathroomCountertops: 1800, toilets: 1200, showersTubs: 4500,
+        bathroomAccessories: 800, mirrors: 600, showerDoors: 1500,
+        garageSlabConcrete: 4500, garageDrywallFinish: 2500, garageFloorCoating: 0,
+        drivewayAsphalt: 5500, sidewalks: 2500, patioStoop: 3500,
+        porchCovered: 0, deckComposite: 0,
+        finalGrading: 2000, seedSod: 3500, treesPlanting: 2000, mulchBeds: 1500,
+        irrigationSystem: 0, retainingWallsLandscape: 0, fencing: 0, outdoorLightingLandscape: 0,
+        temporaryElectric: 800, temporaryWater: 400, portableToilet: 1200,
+        dumpsterService: 3500, constructionCleaning: 2500, finalCleaning: 1200,
+        builderRiskInsurance: 3500, generalLiabilityInsurance: 2500, workersComp: 4500,
+        constructionLoanInterest: 15000, realEstateTaxesDuringConstruction: 2500,
+        warrantyReserve: 3500, contingency: 0,
+        projectManagementOverhead: 0, superintendentSalary: 0, officeExpenses: 1500,
+        vehicleFuel: 2500, toolsEquipment: 3500,
+        realtorCommission: 0, marketingAdvertising: 2500, stagingPhotography: 1500,
+        closingCostsSeller: 0, transferTax: 0,
+        loanOriginationFee: 0, appraisalFee: 600, inspectionFees: 800,
+      });
+
+      const qualityMultipliers = { economy: 0.75, standard: 1.0, upgraded: 1.35, luxury: 1.85 };
+      
+      const modularPricing = {
+        economy: { base: 65, siteWork: 45 },
+        standard: { base: 80, siteWork: 55 },
+        upgraded: { base: 100, siteWork: 65 },
+        luxury: { base: 130, siteWork: 80 }
+      };
+
+      const getSqftMultiplier = (sqft) => {
+        if (sqft < 1500) return 1.15;
+        if (sqft < 2000) return 1.05;
+        if (sqft < 2500) return 1.0;
+        if (sqft < 3000) return 0.97;
+        if (sqft < 3500) return 0.94;
+        return 0.90;
+      };
+
+      const twinMultiplier = homeType === 'twin' ? 0.88 : 1.0;
+      const isModular = homeType === 'modular';
+
+      const toggleSection = (section) => {
+        setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
+      };
+
+      const updateCost = (key, value) => {
+        setCosts(prev => ({ ...prev, [key]: parseFloat(value) || 0 }));
+      };
+
+      // Modular costs calculation
+      const modularCosts = useMemo(() => {
+        if (!isModular) return null;
+        const pricing = modularPricing[modularQuality];
+        const baseModuleCost = squareFootage * pricing.base;
+        
+        const baseCosts = {
+          baseModulePrice: Math.round(baseModuleCost),
+          factoryUpgrades: Math.round(baseModuleCost * 0.08),
+          deliveryTransport: Math.round(2500 + (squareFootage * 2.5)),
+          craneSetCost: Math.round(4500 + (squareFootage > 2000 ? 1500 : 0)),
+          landPurchase: costs.landPurchase,
+          landClosingCosts: costs.landClosingCosts,
+          titleInsurance: costs.titleInsurance,
+          surveyingCost: costs.surveyingCost,
+          soilTestingGeotechnical: costs.soilTestingGeotechnical,
+          percTestSeptic: costs.percTestSeptic,
+          siteClearingTreeRemoval: Math.round(costs.siteClearingTreeRemoval * 0.9),
+          roughGrading: costs.roughGrading,
+          finishGrading: costs.finishGrading,
+          erosionControl: costs.erosionControl,
+          stormwaterManagement: costs.stormwaterManagement,
+          foundationComplete: Math.round(squareFootage * 22),
+          buildingPermit: Math.round(costs.buildingPermit * 0.9),
+          electricalPermit: costs.electricalPermit,
+          plumbingPermit: costs.plumbingPermit,
+          mechanicalPermit: costs.mechanicalPermit,
+          sewerConnectionFee: costs.sewerConnectionFee,
+          waterConnectionFee: costs.waterConnectionFee,
+          impactFees: costs.impactFees,
+          schoolImpactFee: costs.schoolImpactFee,
+          recreationFee: costs.recreationFee,
+          setCrewLabor: Math.round(squareFootage * 8),
+          interiorFinishWork: Math.round(squareFootage * 12),
+          exteriorFinishWork: Math.round(squareFootage * 6),
+          electricalService: Math.round(costs.electricMeterService + 2500),
+          plumbingConnections: Math.round(costs.sewerLateral + costs.waterServiceLine),
+          gasConnection: costs.gasServiceLine,
+          hvacStartup: 850,
+          porchDeckSteps: Math.round(costs.patioStoop + 1500),
+          guttersDownspouts: costs.guttersDownspouts,
+          driveway: costs.drivewayAsphalt,
+          sidewalks: costs.sidewalks,
+          finalGrading: costs.finalGrading,
+          seedSod: costs.seedSod,
+          treesPlanting: costs.treesPlanting,
+          mulchBeds: costs.mulchBeds,
+          temporaryElectric: costs.temporaryElectric,
+          temporaryWater: costs.temporaryWater,
+          portableToilet: Math.round(costs.portableToilet * 0.5),
+          dumpsterService: Math.round(costs.dumpsterService * 0.4),
+          constructionCleaning: Math.round(costs.constructionCleaning * 0.6),
+          finalCleaning: costs.finalCleaning,
+          builderRiskInsurance: Math.round(costs.builderRiskInsurance * 0.7),
+          generalLiabilityInsurance: Math.round(costs.generalLiabilityInsurance * 0.7),
+          workersComp: Math.round(costs.workersComp * 0.5),
+          constructionLoanInterest: Math.round(costs.constructionLoanInterest * 0.6),
+          realEstateTaxes: costs.realEstateTaxesDuringConstruction,
+          warrantyReserve: costs.warrantyReserve,
+          projectManagement: Math.round(baseModuleCost * 0.06),
+          officeExpenses: Math.round(costs.officeExpenses * 0.7),
+          vehicleFuel: Math.round(costs.vehicleFuel * 0.6),
+          marketingAdvertising: costs.marketingAdvertising,
+          stagingPhotography: costs.stagingPhotography,
+          appraisalFee: costs.appraisalFee,
+          inspectionFees: costs.inspectionFees,
+        };
+        
+        const finalCosts = { ...baseCosts };
+        Object.keys(modularOverrides).forEach(key => {
+          if (modularOverrides[key] !== undefined) {
+            finalCosts[key] = modularOverrides[key];
+          }
+        });
+        return finalCosts;
+      }, [isModular, modularQuality, squareFootage, costs, modularOverrides]);
+
+      // Adjusted costs for stick-built
+      const adjustedCosts = useMemo(() => {
+        const qualityMult = qualityMultipliers[qualityLevel];
+        const sqftMult = getSqftMultiplier(squareFootage);
+        const sqftRatio = squareFootage / 2000;
+        
+        const sqftScaledKeys = [
+          'floorFramingMaterials', 'floorFramingLabor', 'wallFramingMaterials', 
+          'wallFramingLabor', 'roofFramingMaterials', 'roofFramingLabor', 
+          'trusses', 'sheathingOSB', 'housewrap', 'windowsStandard',
+          'sidingVinyl', 'soffit', 'fascia', 'roofingShingles', 'roofingLabor',
+          'underlayment', 'guttersDownspouts', 'drywallMaterials', 'drywallLabor',
+          'drywallFinishing', 'interiorPaintPrimer', 'batInsulation', 
+          'blownInsulation', 'lvpFlooring', 'carpet', 'hardwoodFlooring',
+          'baseTrim', 'windowCasings', 'excavation', 'footingsAndFoundationWalls',
+          'basementConcrete', 'electricalRoughIn', 'plumbingRoughIn',
+          'hvacEquipment', 'hvacDuctwork'
+        ];
+        
+        const qualityOnlyKeys = [
+          'kitchenCabinets', 'countertopsGraniteQuartz', 'appliancePackage',
+          'fixturesBathroomKitchen', 'lightFixtures', 'vanities', 
+          'bathroomCountertops', 'showersTubs', 'interiorDoors', 'doorHardware',
+          'exteriorDoors', 'garageDoors'
+        ];
+        
+        const fixedKeys = [
+          'buildingPermit', 'electricalPermit', 'plumbingPermit', 
+          'mechanicalPermit', 'surveyingCost', 'soilTestingGeotechnical',
+          'percTestSeptic', 'landPurchase', 'landClosingCosts', 'titleInsurance',
+          'sewerConnectionFee', 'waterConnectionFee', 'impactFees',
+          'schoolImpactFee', 'recreationFee', 'zoningApplication',
+          'temporaryElectric', 'temporaryWater', 'portableToilet',
+          'appraisalFee', 'inspectionFees', 'energyCodeCompliance'
+        ];
+
+        const adjusted = {};
+        Object.keys(costs).forEach(key => {
+          let value = costs[key];
+          if (sqftScaledKeys.includes(key)) {
+            value = value * sqftRatio * sqftMult * qualityMult * twinMultiplier;
+          } else if (qualityOnlyKeys.includes(key)) {
+            value = value * qualityMult * twinMultiplier;
+          } else if (fixedKeys.includes(key)) {
+            value = value * twinMultiplier;
+          } else {
+            value = value * Math.sqrt(sqftRatio) * qualityMult * twinMultiplier;
+          }
+          adjusted[key] = Math.round(value);
+        });
+        return adjusted;
+      }, [costs, squareFootage, qualityLevel, homeType]);
+
+      // Category definitions for stick-built
+      const categories = {
+        landSite: { title: 'Land & Site Preparation', icon: '🏗️', items: {
+          landPurchase: 'Land Purchase Price', landClosingCosts: 'Land Closing Costs',
+          titleInsurance: 'Title Insurance', surveyingCost: 'Surveying & Boundary',
+          soilTestingGeotechnical: 'Soil Testing / Geotechnical', percTestSeptic: 'Perc Test (if septic)',
+          siteClearingTreeRemoval: 'Site Clearing / Tree Removal', demolitionExisting: 'Demolition of Existing',
+          roughGrading: 'Rough Grading', finishGrading: 'Finish Grading',
+          erosionControl: 'Erosion & Sediment Control', stormwaterManagement: 'Stormwater Management',
+          retainingWalls: 'Retaining Walls (Site)',
+        }},
+        permits: { title: 'Permits, Fees & Professional Services', icon: '📋', items: {
+          buildingPermit: 'Building Permit', electricalPermit: 'Electrical Permit',
+          plumbingPermit: 'Plumbing Permit', mechanicalPermit: 'Mechanical/HVAC Permit',
+          sewerConnectionFee: 'Sewer Connection/Tap Fee', waterConnectionFee: 'Water Connection/Tap Fee',
+          impactFees: 'Municipal Impact Fees', schoolImpactFee: 'School Impact Fee',
+          recreationFee: 'Recreation Fee', zoningApplication: 'Zoning Application',
+          varianceApplication: 'Variance Application', subdivisionFees: 'Subdivision Fees',
+          architecturalPlans: 'Architectural Plans & Design', engineeringCivil: 'Civil Engineering',
+          engineeringStructural: 'Structural Engineering', energyCodeCompliance: 'Energy Code Compliance',
+        }},
+        foundation: { title: 'Foundation', icon: '🧱', items: {
+          excavation: 'Excavation', footingsAndFoundationWalls: 'Footings & Foundation Walls',
+          slabOnGrade: 'Slab-on-Grade', basementConcrete: 'Basement Floor Concrete',
+          waterproofingDrainage: 'Waterproofing & Drainage', backfill: 'Backfill',
+          radonMitigation: 'Radon Mitigation System', termitePretreatment: 'Termite Pre-treatment',
+        }},
+        framing: { title: 'Framing & Structure', icon: '🏠', items: {
+          floorFramingMaterials: 'Floor Framing - Materials', floorFramingLabor: 'Floor Framing - Labor',
+          wallFramingMaterials: 'Wall Framing - Materials', wallFramingLabor: 'Wall Framing - Labor',
+          roofFramingMaterials: 'Roof Framing - Materials', roofFramingLabor: 'Roof Framing - Labor',
+          trusses: 'Trusses', sheathingOSB: 'Sheathing (OSB/Plywood)',
+          steelBeamsColumns: 'Steel Beams/Columns', hardwareConnectors: 'Hardware & Connectors',
+        }},
+        exterior: { title: 'Exterior Finishes', icon: '🏡', items: {
+          housewrap: 'House Wrap / WRB', windowsStandard: 'Windows',
+          exteriorDoors: 'Exterior Doors', garageDoors: 'Garage Doors',
+          sidingVinyl: 'Siding', soffit: 'Soffit', fascia: 'Fascia',
+          exteriorTrim: 'Exterior Trim', shutters: 'Shutters', exteriorPaint: 'Exterior Paint/Stain',
+        }},
+        roofing: { title: 'Roofing', icon: '🏘️', items: {
+          roofingShingles: 'Roofing Materials', roofingLabor: 'Roofing Labor',
+          underlayment: 'Underlayment', flashings: 'Flashings', ridgeVents: 'Ridge Vents',
+          guttersDownspouts: 'Gutters & Downspouts', skylights: 'Skylights',
+        }},
+        plumbing: { title: 'Plumbing', icon: '🚿', items: {
+          plumbingRoughIn: 'Plumbing Rough-In', plumbingFinish: 'Plumbing Finish',
+          waterHeater: 'Water Heater', fixturesBathroomKitchen: 'Fixtures (Bath/Kitchen)',
+          wellDrilling: 'Well Drilling', septicSystem: 'Septic System',
+          sewerLateral: 'Sewer Lateral', waterServiceLine: 'Water Service Line', gasServiceLine: 'Gas Service Line',
+        }},
+        electrical: { title: 'Electrical', icon: '⚡', items: {
+          electricalRoughIn: 'Electrical Rough-In', electricalFinish: 'Electrical Finish',
+          electricalPanel: 'Electrical Panel', lightFixtures: 'Light Fixtures',
+          switchesOutlets: 'Switches & Outlets', smokeCoDetectors: 'Smoke/CO Detectors',
+          ceilingFans: 'Ceiling Fans', recessedLighting: 'Recessed Lighting',
+          outdoorLighting: 'Outdoor Lighting', electricMeterService: 'Electric Meter/Service',
+          generatorPrewire: 'Generator Pre-wire', evChargerPrewire: 'EV Charger Pre-wire',
+        }},
+        hvac: { title: 'HVAC', icon: '❄️', items: {
+          hvacEquipment: 'HVAC Equipment', hvacDuctwork: 'Ductwork',
+          hvacLabor: 'HVAC Labor/Installation', thermostat: 'Thermostat',
+          airFiltration: 'Air Filtration', humidifier: 'Humidifier', zoningSystem: 'Zoning System',
+        }},
+        insulation: { title: 'Insulation', icon: '🧤', items: {
+          batInsulation: 'Batt Insulation', blownInsulation: 'Blown Insulation',
+          foamInsulation: 'Spray Foam Insulation', vaporBarrier: 'Vapor Barrier',
+        }},
+        drywall: { title: 'Drywall & Interior Paint', icon: '🖌️', items: {
+          drywallMaterials: 'Drywall Materials', drywallLabor: 'Drywall Hanging Labor',
+          drywallFinishing: 'Drywall Finishing', texturing: 'Texturing', interiorPaintPrimer: 'Interior Paint & Primer',
+        }},
+        interiorTrim: { title: 'Interior Trim & Doors', icon: '🚪', items: {
+          interiorDoors: 'Interior Doors', doorHardware: 'Door Hardware',
+          baseTrim: 'Base Trim', crownMolding: 'Crown Molding',
+          windowCasings: 'Window Casings/Trim', closetShelving: 'Closet Shelving', staircaseRailing: 'Staircase & Railing',
+        }},
+        flooring: { title: 'Flooring', icon: '🪵', items: {
+          hardwoodFlooring: 'Hardwood Flooring', lvpFlooring: 'LVP/Vinyl Flooring',
+          carpet: 'Carpet', tileBathroom: 'Tile - Bathroom', tileKitchen: 'Tile - Kitchen', floorPrep: 'Floor Prep/Leveling',
+        }},
+        kitchen: { title: 'Kitchen', icon: '🍳', items: {
+          kitchenCabinets: 'Kitchen Cabinets', countertopsGraniteQuartz: 'Countertops',
+          kitchenBacksplash: 'Backsplash', kitchenSink: 'Kitchen Sink', kitchenFaucet: 'Kitchen Faucet',
+          appliancePackage: 'Appliance Package', rangeHoodVent: 'Range Hood/Vent', pantryOrganization: 'Pantry Organization',
+        }},
+        bathrooms: { title: 'Bathrooms', icon: '🛁', items: {
+          vanities: 'Vanities', bathroomCountertops: 'Bathroom Countertops',
+          toilets: 'Toilets', showersTubs: 'Showers/Tubs', bathroomAccessories: 'Bathroom Accessories',
+          mirrors: 'Mirrors', showerDoors: 'Shower Doors/Enclosures',
+        }},
+        garage: { title: 'Garage', icon: '🚗', items: {
+          garageSlabConcrete: 'Garage Slab/Concrete', garageDrywallFinish: 'Garage Drywall & Finish', garageFloorCoating: 'Garage Floor Coating',
+        }},
+        exteriorConcrete: { title: 'Driveway & Exterior Concrete', icon: '🛤️', items: {
+          drivewayAsphalt: 'Driveway', sidewalks: 'Sidewalks', patioStoop: 'Patio/Stoop',
+          porchCovered: 'Covered Porch', deckComposite: 'Deck',
+        }},
+        landscaping: { title: 'Landscaping', icon: '🌳', items: {
+          finalGrading: 'Final Grading', seedSod: 'Seed/Sod', treesPlanting: 'Trees & Planting',
+          mulchBeds: 'Mulch Beds', irrigationSystem: 'Irrigation System',
+          retainingWallsLandscape: 'Retaining Walls', fencing: 'Fencing', outdoorLightingLandscape: 'Landscape Lighting',
+        }},
+        utilities: { title: 'Utilities & Services', icon: '🔌', items: {
+          temporaryElectric: 'Temporary Electric', temporaryWater: 'Temporary Water',
+          portableToilet: 'Portable Toilet', dumpsterService: 'Dumpster Service',
+          constructionCleaning: 'Construction Cleaning', finalCleaning: 'Final Cleaning',
+        }},
+        insuranceFinance: { title: 'Insurance & Carrying Costs', icon: '📊', items: {
+          builderRiskInsurance: "Builder's Risk Insurance", generalLiabilityInsurance: 'General Liability Insurance',
+          workersComp: "Workers' Compensation", constructionLoanInterest: 'Construction Loan Interest',
+          realEstateTaxesDuringConstruction: 'Real Estate Taxes', warrantyReserve: 'Warranty Reserve', contingency: 'Contingency',
+        }},
+        projectMgmt: { title: 'Project Management & Overhead', icon: '📁', items: {
+          projectManagementOverhead: 'Project Management Fee', superintendentSalary: 'Superintendent Salary',
+          officeExpenses: 'Office Expenses', vehicleFuel: 'Vehicle & Fuel', toolsEquipment: 'Tools & Equipment',
+        }},
+        sales: { title: 'Sales & Closing Costs', icon: '💼', items: {
+          realtorCommission: 'Realtor Commission', marketingAdvertising: 'Marketing & Advertising',
+          stagingPhotography: 'Staging & Photography', closingCostsSeller: 'Closing Costs', transferTax: 'PA Transfer Tax',
+        }},
+        financing: { title: 'Financing Costs', icon: '🏦', items: {
+          loanOriginationFee: 'Loan Origination Fee', appraisalFee: 'Appraisal Fee', inspectionFees: 'Inspection Fees',
+        }},
+      };
+
+      // Modular category definitions
+      const modularCategories = {
+        moduleFactory: { title: 'Module & Factory Costs', icon: '🏭', items: {
+          baseModulePrice: 'Base Module Price (Factory)', factoryUpgrades: 'Factory Upgrades & Options',
+          deliveryTransport: 'Delivery & Transport', craneSetCost: 'Crane & Set on Foundation',
+        }},
+        modularLand: { title: 'Land & Site Preparation', icon: '🏗️', items: {
+          landPurchase: 'Land Purchase Price', landClosingCosts: 'Land Closing Costs',
+          titleInsurance: 'Title Insurance', surveyingCost: 'Surveying & Boundary',
+          soilTestingGeotechnical: 'Soil Testing / Geotechnical', percTestSeptic: 'Perc Test (if septic)',
+          siteClearingTreeRemoval: 'Site Clearing / Tree Removal', roughGrading: 'Rough Grading',
+          finishGrading: 'Finish Grading', erosionControl: 'Erosion & Sediment Control', stormwaterManagement: 'Stormwater Management',
+        }},
+        modularFoundation: { title: 'Foundation', icon: '🧱', items: {
+          foundationComplete: 'Complete Foundation (Basement/Crawl)',
+        }},
+        modularPermits: { title: 'Permits & Fees', icon: '📋', items: {
+          buildingPermit: 'Building Permit', electricalPermit: 'Electrical Permit',
+          plumbingPermit: 'Plumbing Permit', mechanicalPermit: 'Mechanical Permit',
+          sewerConnectionFee: 'Sewer Connection Fee', waterConnectionFee: 'Water Connection Fee',
+          impactFees: 'Municipal Impact Fees', schoolImpactFee: 'School Impact Fee', recreationFee: 'Recreation Fee',
+        }},
+        modularSiteWork: { title: 'Site Work (Set & Finish)', icon: '🔧', items: {
+          setCrewLabor: 'Set Crew Labor', interiorFinishWork: 'Interior Finish Work',
+          exteriorFinishWork: 'Exterior Finish Work',
+        }},
+        modularUtilities: { title: 'Utility Connections', icon: '🔌', items: {
+          electricalService: 'Electrical Service & Panel', plumbingConnections: 'Plumbing Connections',
+          gasConnection: 'Gas Connection', hvacStartup: 'HVAC Startup & Commissioning',
+        }},
+        modularExterior: { title: 'Exterior Completion', icon: '🏡', items: {
+          porchDeckSteps: 'Porch/Deck/Steps', guttersDownspouts: 'Gutters & Downspouts',
+        }},
+        modularDriveway: { title: 'Driveway & Concrete', icon: '🛤️', items: {
+          driveway: 'Driveway', sidewalks: 'Sidewalks',
+        }},
+        modularLandscaping: { title: 'Landscaping', icon: '🌳', items: {
+          finalGrading: 'Final Grading', seedSod: 'Seed/Sod', treesPlanting: 'Trees & Planting', mulchBeds: 'Mulch Beds',
+        }},
+        modularServices: { title: 'Utilities & Services', icon: '🚿', items: {
+          temporaryElectric: 'Temporary Electric', temporaryWater: 'Temporary Water',
+          portableToilet: 'Portable Toilet', dumpsterService: 'Dumpster Service',
+          constructionCleaning: 'Construction Cleaning', finalCleaning: 'Final Cleaning',
+        }},
+        modularInsurance: { title: 'Insurance & Carrying Costs', icon: '📊', items: {
+          builderRiskInsurance: "Builder's Risk Insurance", generalLiabilityInsurance: 'General Liability Insurance',
+          workersComp: "Workers' Compensation", constructionLoanInterest: 'Construction Loan Interest',
+          realEstateTaxes: 'Real Estate Taxes', warrantyReserve: 'Warranty Reserve',
+        }},
+        modularMgmt: { title: 'Project Management', icon: '📁', items: {
+          projectManagement: 'Project Management Fee', officeExpenses: 'Office Expenses', vehicleFuel: 'Vehicle & Fuel',
+        }},
+        modularSales: { title: 'Sales & Closing', icon: '💼', items: {
+          marketingAdvertising: 'Marketing & Advertising', stagingPhotography: 'Staging & Photography',
+        }},
+        modularFinancing: { title: 'Financing Costs', icon: '🏦', items: {
+          appraisalFee: 'Appraisal Fee', inspectionFees: 'Inspection Fees',
+        }},
+      };
+
+      // Calculate category totals
+      const categoryTotals = useMemo(() => {
+        const totals = {};
+        Object.entries(categories).forEach(([key, cat]) => {
+          totals[key] = Object.keys(cat.items).reduce((sum, itemKey) => sum + (adjustedCosts[itemKey] || 0), 0);
+        });
+        return totals;
+      }, [adjustedCosts]);
+
+      const modularCategoryTotals = useMemo(() => {
+        if (!isModular || !modularCosts) return {};
+        const totals = {};
+        Object.entries(modularCategories).forEach(([key, cat]) => {
+          totals[key] = Object.keys(cat.items).reduce((sum, itemKey) => sum + (modularCosts[itemKey] || 0), 0);
+        });
+        return totals;
+      }, [isModular, modularCosts]);
+
+      const modularGrandTotal = useMemo(() => {
+        if (!isModular) return 0;
+        return Object.values(modularCategoryTotals).reduce((sum, val) => sum + val, 0);
+      }, [isModular, modularCategoryTotals]);
+
+      const grandTotal = useMemo(() => {
+        if (isModular) return modularGrandTotal;
+        return Object.values(categoryTotals).reduce((sum, val) => sum + val, 0);
+      }, [categoryTotals, isModular, modularGrandTotal]);
+
+      const transferTax = useMemo(() => Math.round(salePrice * 0.01), [salePrice]);
+      const realtorCommissionCalc = useMemo(() => adjustedCosts.realtorCommission > 0 ? Math.round(salePrice * 0.05) : 0, [salePrice, adjustedCosts.realtorCommission]);
+      const profit = useMemo(() => salePrice - grandTotal - transferTax - realtorCommissionCalc, [salePrice, grandTotal, transferTax, realtorCommissionCalc]);
+      const profitMargin = useMemo(() => ((profit / salePrice) * 100).toFixed(1), [profit, salePrice]);
+      const roi = useMemo(() => ((profit / grandTotal) * 100).toFixed(1), [profit, grandTotal]);
+      const costPerSqFt = useMemo(() => (grandTotal / squareFootage).toFixed(2), [grandTotal, squareFootage]);
+
+      const formatCurrency = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+
+      return (
+        <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+          {/* Header */}
+          <div style={{ textAlign: 'center', marginBottom: '40px', paddingTop: '20px' }}>
+            <div style={{ marginBottom: '12px' }}><span className="badge">Pennsylvania</span></div>
+            <h1 style={{ fontSize: '38px', fontWeight: '700', margin: '0 0 12px', background: 'linear-gradient(135deg, #4ecdc4, #44a08d)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              New Construction Cost Calculator
+            </h1>
+            <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '16px', margin: 0 }}>
+              Complete cost breakdown for single-family, twin & modular homes
+            </p>
+          </div>
+
+          {/* Configuration Panel */}
+          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '28px', marginBottom: '28px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '24px', color: '#fff' }}>Project Configuration</h2>
+            <div className="config-grid">
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '1px' }}>Home Type</label>
+                <select className="select-styled" value={homeType} onChange={(e) => setHomeType(e.target.value)} style={{ width: '100%' }}>
+                  <option value="single">Single Family Home (Stick-Built)</option>
+                  <option value="twin">Twin Home (Semi-Detached)</option>
+                  <option value="modular">Modular Home (Poconos Area)</option>
+                </select>
+                {homeType === 'twin' && <p style={{ fontSize: '12px', color: '#4ecdc4', marginTop: '6px', marginBottom: 0 }}>~12% cost reduction for shared wall</p>}
+                {homeType === 'modular' && <p style={{ fontSize: '12px', color: '#f9a825', marginTop: '6px', marginBottom: 0 }}>Factory-built modules - faster build, ~20% savings</p>}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                  Square Footage: <span style={{ color: '#4ecdc4', fontFamily: 'Space Mono' }}>{squareFootage.toLocaleString()} sq ft</span>
+                </label>
+                <input type="range" className="slider" min="1000" max="5000" step="100" value={squareFootage} onChange={(e) => setSquareFootage(parseInt(e.target.value))} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'rgba(255,255,255,0.4)', marginTop: '4px' }}>
+                  <span>1,000</span><span>5,000</span>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                  {isModular ? 'Modular Quality Level' : 'Quality Level'}
+                </label>
+                {isModular ? (
+                  <select className="select-styled" value={modularQuality} onChange={(e) => setModularQuality(e.target.value)} style={{ width: '100%' }}>
+                    <option value="economy">Economy (~$65/sf base)</option>
+                    <option value="standard">Standard (~$80/sf base)</option>
+                    <option value="upgraded">Upgraded (~$100/sf base)</option>
+                    <option value="luxury">Luxury (~$130/sf base)</option>
+                  </select>
+                ) : (
+                  <select className="select-styled" value={qualityLevel} onChange={(e) => setQualityLevel(e.target.value)} style={{ width: '100%' }}>
+                    <option value="economy">Economy (Builder Grade)</option>
+                    <option value="standard">Standard (Mid-Range)</option>
+                    <option value="upgraded">Upgraded (Semi-Custom)</option>
+                    <option value="luxury">Luxury (Custom)</option>
+                  </select>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '1px' }}>Projected Sale Price</label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.5)', fontFamily: 'Space Mono' }}>$</span>
+                  <input type="number" className="cost-input" value={salePrice} onChange={(e) => setSalePrice(parseFloat(e.target.value) || 0)} style={{ width: '100%', paddingLeft: '28px', fontSize: '16px', padding: '12px 12px 12px 28px' }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content Grid */}
+          <div className="main-grid">
+            {/* Left: Cost Categories */}
+            <div>
+              <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', color: '#fff' }}>
+                {isModular ? 'Modular Home Cost Breakdown' : 'Detailed Cost Breakdown'}
+              </h2>
+              
+              {isModular ? (
+                Object.entries(modularCategories).map(([categoryKey, category]) => (
+                  <div key={categoryKey} className="category-card">
+                    <div className="category-header" onClick={() => toggleSection(categoryKey)}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <span style={{ fontSize: '20px' }}>{category.icon}</span>
+                        <span style={{ fontWeight: '600', fontSize: '15px' }}>{category.title}</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                        <span style={{ fontFamily: 'Space Mono', color: '#f9a825', fontSize: '15px' }}>{formatCurrency(modularCategoryTotals[categoryKey] || 0)}</span>
+                        <span style={{ color: 'rgba(255,255,255,0.4)', transition: 'transform 0.2s', transform: expandedSections[categoryKey] ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>
+                      </div>
+                    </div>
+                    {expandedSections[categoryKey] && (
+                      <div className="category-items">
+                        {Object.entries(category.items).map(([itemKey, itemLabel]) => (
+                          <div key={itemKey} className="item-row">
+                            <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.7)', flex: 1, minWidth: '150px' }}>{itemLabel}</span>
+                            <div style={{ position: 'relative' }}>
+                              <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)', fontSize: '12px' }}>$</span>
+                              <input type="number" className="cost-input" value={modularCosts?.[itemKey] || 0}
+                                onChange={(e) => setModularOverrides(prev => ({ ...prev, [itemKey]: parseFloat(e.target.value) || 0 }))}
+                                style={{ paddingLeft: '24px' }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                Object.entries(categories).map(([categoryKey, category]) => (
+                  <div key={categoryKey} className="category-card">
+                    <div className="category-header" onClick={() => toggleSection(categoryKey)}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <span style={{ fontSize: '20px' }}>{category.icon}</span>
+                        <span style={{ fontWeight: '600', fontSize: '15px' }}>{category.title}</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                        <span style={{ fontFamily: 'Space Mono', color: '#4ecdc4', fontSize: '15px' }}>{formatCurrency(categoryTotals[categoryKey])}</span>
+                        <span style={{ color: 'rgba(255,255,255,0.4)', transition: 'transform 0.2s', transform: expandedSections[categoryKey] ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>
+                      </div>
+                    </div>
+                    {expandedSections[categoryKey] && (
+                      <div className="category-items">
+                        {Object.entries(category.items).map(([itemKey, itemLabel]) => (
+                          <div key={itemKey} className="item-row">
+                            <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.7)', flex: 1, minWidth: '150px' }}>{itemLabel}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <div style={{ position: 'relative' }}>
+                                <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)', fontSize: '12px' }}>$</span>
+                                <input type="number" className="cost-input" value={costs[itemKey]} onChange={(e) => updateCost(itemKey, e.target.value)} style={{ paddingLeft: '24px' }} />
+                              </div>
+                              <span style={{ fontFamily: 'Space Mono', fontSize: '13px', color: '#4ecdc4' }}>→ {formatCurrency(adjustedCosts[itemKey])}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Right: Summary Panel */}
+            <div style={{ position: 'sticky', top: '20px', alignSelf: 'start' }}>
+              {/* Profit Summary */}
+              <div className={`summary-card ${isModular ? 'modular' : ''}`} style={{ marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '20px', textTransform: 'uppercase', letterSpacing: '1px', color: 'rgba(255,255,255,0.6)' }}>Profit Analysis</h3>
+                
+                <div style={{ marginBottom: '24px' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>Net Profit</div>
+                  <div style={{ fontSize: '36px', fontWeight: '700', fontFamily: 'Space Mono', lineHeight: 1 }} className={profit >= 0 ? 'profit-positive' : 'profit-negative'}>
+                    {formatCurrency(profit)}
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+                  <div className="stat-box">
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>Profit Margin</div>
+                    <div style={{ fontSize: '22px', fontWeight: '700', fontFamily: 'Space Mono' }} className={parseFloat(profitMargin) >= 0 ? 'profit-positive' : 'profit-negative'}>{profitMargin}%</div>
+                  </div>
+                  <div className="stat-box">
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>ROI</div>
+                    <div style={{ fontSize: '22px', fontWeight: '700', fontFamily: 'Space Mono' }} className={parseFloat(roi) >= 0 ? 'profit-positive' : 'profit-negative'}>{roi}%</div>
+                  </div>
+                </div>
+
+                <div className="stat-box">
+                  <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>Cost per Square Foot</div>
+                  <div style={{ fontSize: '22px', fontWeight: '700', fontFamily: 'Space Mono', color: '#fff' }}>${costPerSqFt}</div>
+                </div>
+              </div>
+
+              {/* Cost Summary */}
+              <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px' }}>
+                <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '20px', textTransform: 'uppercase', letterSpacing: '1px', color: 'rgba(255,255,255,0.6)' }}>Cost Summary</h3>
+
+                <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '16px', paddingRight: '8px' }}>
+                  {isModular ? (
+                    Object.entries(modularCategories).map(([key, cat]) => (
+                      <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                        <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>{cat.icon} {cat.title}</span>
+                        <span style={{ fontFamily: 'Space Mono', fontSize: '13px', color: '#fff' }}>{formatCurrency(modularCategoryTotals[key] || 0)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    Object.entries(categories).map(([key, cat]) => (
+                      <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                        <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>{cat.icon} {cat.title}</span>
+                        <span style={{ fontFamily: 'Space Mono', fontSize: '13px', color: '#fff' }}>{formatCurrency(categoryTotals[key])}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div style={{ borderTop: '2px solid rgba(78, 205, 196, 0.3)', paddingTop: '16px', marginTop: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <span style={{ fontWeight: '600', color: '#fff' }}>Total Construction Cost</span>
+                    <span style={{ fontFamily: 'Space Mono', fontSize: '18px', fontWeight: '700', color: isModular ? '#f9a825' : '#4ecdc4' }}>{formatCurrency(grandTotal)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '13px' }}>
+                    <span style={{ color: 'rgba(255,255,255,0.6)' }}>PA Transfer Tax (1%)</span>
+                    <span style={{ fontFamily: 'Space Mono', color: 'rgba(255,255,255,0.8)' }}>{formatCurrency(transferTax)}</span>
+                  </div>
+                  {realtorCommissionCalc > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '13px' }}>
+                      <span style={{ color: 'rgba(255,255,255,0.6)' }}>Realtor Commission (5%)</span>
+                      <span style={{ fontFamily: 'Space Mono', color: 'rgba(255,255,255,0.8)' }}>{formatCurrency(realtorCommissionCalc)}</span>
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                    <span style={{ fontWeight: '600', color: '#fff' }}>Sale Price</span>
+                    <span style={{ fontFamily: 'Space Mono', fontSize: '18px', fontWeight: '700', color: '#fff' }}>{formatCurrency(salePrice)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* PA Notes */}
+              <div className={`notes-box ${isModular ? 'modular' : ''}`}>
+                <div style={{ fontWeight: '600', marginBottom: '8px', color: isModular ? '#f9a825' : '#ffc107' }}>
+                  {isModular ? '🏭 Poconos Modular Home Notes' : '📋 Pennsylvania Notes'}
+                </div>
+                {isModular ? (
+                  <ul>
+                    <li>Pricing based on mid-range Poconos area modular dealers</li>
+                    <li>Base price includes factory-built modules with standard finishes</li>
+                    <li>Typical build time: 3-5 months vs 8-12 months stick-built</li>
+                    <li>Modular homes meet PA UCC code requirements</li>
+                    <li>~20% savings vs comparable stick-built construction</li>
+                  </ul>
+                ) : (
+                  <ul>
+                    <li>Transfer tax: 1% state + varies by municipality</li>
+                    <li>UCC building code applies statewide</li>
+                    <li>Radon mitigation required in many counties</li>
+                    <li>Impact fees vary significantly by township</li>
+                    <li>Act 537 sewage planning may be required</li>
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<PAConstructionCalculator />, document.getElementById('root'));
+  </script>
+</body>
+</html>
